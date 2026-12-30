@@ -88,7 +88,7 @@ async function loadTransfers(target,team){
 }
 async function loadNews(target,q){
  target.innerHTML='<div class="loading">Loading football headlines…</div>';
- try{const r=await fetch("/api/news?q="+encodeURIComponent(q||"football")),d=await r.json();if(!r.ok)throw new Error(d.error||"News unavailable");target.innerHTML=d.items?.length?'<div class="news-grid">'+d.items.map(n=>'<article class="news-card"><p>'+esc(n.source||"Football news")+' · '+esc(n.pubDate||"")+'</p><h3>'+esc(n.title)+'</h3><a href="'+esc(n.link)+'" target="_blank" rel="noopener noreferrer">Read story ↗</a></article>').join("")+'</div>':'<div class="empty">No headlines found.</div>';}catch(e){fail(target,e);}
+ try{const r=await fetch("/api/news?q="+encodeURIComponent(q||"football")),d=await r.json();if(!r.ok)throw new Error(d.error||"News unavailable");target.innerHTML=d.items?.length?'<div class="news-grid">'+d.items.map(n=>'<article class="news-card">'+(n.image?'<img src="'+esc(n.image)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">':'')+'<p>'+esc(n.source||"Football news")+' · '+esc(n.pubDate||"")+'</p><h3>'+esc(n.title)+'</h3><a href="'+esc(n.link)+'" target="_blank" rel="noopener noreferrer">Read story ↗</a></article>').join("")+'</div>':'<div class="empty">No headlines found.</div>';}catch(e){fail(target,e);}
 }
 function setup(){
  document.addEventListener("click",e=>{const b=e.target.closest("[data-fixture]");if(b)openMatch(b.dataset.fixture);});
