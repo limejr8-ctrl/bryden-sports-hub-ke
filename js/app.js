@@ -91,6 +91,7 @@ async function loadNews(target,q){
  try{const r=await fetch("/api/news?q="+encodeURIComponent(q||"football")),d=await r.json();if(!r.ok)throw new Error(d.error||"News unavailable");target.innerHTML=d.items?.length?'<div class="news-grid">'+d.items.map(n=>'<article class="news-card"><p>'+esc(n.source||"Football news")+' · '+esc(n.pubDate||"")+'</p><h3>'+esc(n.title)+'</h3><a href="'+esc(n.link)+'" target="_blank" rel="noopener noreferrer">Read story ↗</a></article>').join("")+'</div>':'<div class="empty">No headlines found.</div>';}catch(e){fail(target,e);}
 }
 function setup(){
+ document.addEventListener("click",e=>{const b=e.target.closest("[data-fixture]");if(b)openMatch(b.dataset.fixture);});
  const toggle=$(".menu-toggle"),nav=$(".nav");if(toggle&&nav)toggle.onclick=()=>nav.classList.toggle("open");
  const target=$("#page-data");
  if(page==="live"||page==="fixtures"){
@@ -98,7 +99,6 @@ function setup(){
   $("#refresh")?.addEventListener("click",load);
   $("#search")?.addEventListener("input",()=>renderMatches(target));
   $("#status-filter")?.addEventListener("change",()=>renderMatches(target));
-  target?.addEventListener("click",e=>{const b=e.target.closest("[data-fixture]");if(b)openMatch(b.dataset.fixture);});
   load();
  }else if(page==="leagues"||page==="statistics"){
   const load=()=>loadTable(target,$("#league-select").value,$("#season-select").value);
@@ -118,6 +118,25 @@ function setup(){
   const load=()=>loadNews(target,$("#news-search").value.trim()||"football");$("#refresh")?.addEventListener("click",load);load();
  }else if(page==="account"){
   const input=$("#favourite-club"),msg=$("#saved-message");if(input){input.value=localStorage.getItem("bshke-favourite")||"";$("#save-favourite").onclick=()=>{localStorage.setItem("bshke-favourite",input.value.trim());msg.textContent=input.value.trim()?"Saved: "+input.value.trim():"Favourite cleared.";};}
- }else if(page==="index"){if($("#home-live"))loadMatches($("#home-live"),true);if($("#home-news"))loadNews($("#home-news"),"football");}
+ }else if(page==="index"){if($("#home-live"))loadMatches($("#home-live"),true);if($("#home-news"))loadNews($("#home-news"),"football");loadDashboardPlayers();}
 }
 document.addEventListener("DOMContentLoaded",setup);
+async function loadDashboardPlayers(){
+ const trending=$("#trending-players"),rated=$("#top-rated-players");
+ const league="39",season="2026";
+ if(trending)trending.innerHTML='<div class="loading">Loading current top scorers…</div>';
+ if(rated)rated.innerHTML='<div class="loading">Loading player ratings…</div>';
+ const card=x=>{
+  const p=x.player||{},s=x.statistics?.[0]||{},g=s.goals||{},games=s.games||{};
+  return '<article class="dashboard-player"><img src="'+esc(p.photo||"")+'" alt="'+esc(p.name||"Player")+'" loading="lazy" onerror="this.style.opacity=.15"><div><b>'+esc(p.name||"")+'</b><small>'+esc(s.team?.name||"")+'</small><span>'+esc(g.total??0)+' goals · '+esc(g.assists??0)+' assists</span></div></article>';
+ };
+ try{
+  const d=await football("players/topscorers",{league,season});
+  if(trending)trending.innerHTML=d.length?'<div class="dashboard-player-list">'+d.slice(0,5).map(card).join("")+'</div>':'<div class="empty">Top scorer data is not available for this competition and season.</div>';
+ }catch(e){if(trending)fail(trending,e);}
+ try{
+  const d=await football("players",{league,season,page:"1"});
+  const ranked=d.map(x=>({player:x.player,statistics:x.statistics||[]})).map(x=>({...x,rating:Number(x.statistics[0]?.games?.rating)||0})).filter(x=>x.rating>0).sort((a,b)=>b.rating-a.rating).slice(0,5);
+  if(rated)rated.innerHTML=ranked.length?'<div class="dashboard-player-list">'+ranked.map(x=>'<article class="dashboard-player"><img src="'+esc(x.player.photo||"")+'" alt="'+esc(x.player.name||"Player")+'" loading="lazy"><div><b>'+esc(x.player.name)+'</b><small>'+esc(x.statistics[0]?.team?.name||"")+'</small><span>Season rating <strong class="rating-score">'+x.rating.toFixed(2)+'/10</strong></span></div></article>').join("")+'</div>':'<div class="empty">Player ratings are not available yet for this league and season.</div>';
+ }catch(e){if(rated)fail(rated,e);}
+}
