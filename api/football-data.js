@@ -10,7 +10,7 @@ module.exports=async function(req,res){
   scorers:code?"/competitions/"+code+"/scorers"+(q.season?"?season="+encodeURIComponent(q.season):""):"",
   teams:code?"/competitions/"+code+"/teams"+(q.season?"?season="+encodeURIComponent(q.season):""):"",
   team:q.teamId?"/teams/"+encodeURIComponent(q.teamId):"",
-  matches:code?"/competitions/"+code+"/matches"+(q.dateFrom||q.dateTo?"?"+new URLSearchParams({...(q.dateFrom?{dateFrom:q.dateFrom}:{}),...(q.dateTo?{dateTo:q.dateTo}:{})}).toString()):"",
+  matches:code?"/competitions/"+code+"/matches"+(q.dateFrom||q.dateTo?"?"+[q.dateFrom?"dateFrom="+encodeURIComponent(q.dateFrom):"",q.dateTo?"dateTo="+encodeURIComponent(q.dateTo):""].filter(Boolean).join("&"):""):"",
   head2head:q.matchId?"/matches/"+encodeURIComponent(q.matchId)+"/head2head?limit=10":""
  };
  const path=paths[resource];
