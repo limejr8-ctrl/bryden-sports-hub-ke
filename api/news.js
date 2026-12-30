@@ -28,6 +28,21 @@ module.exports = async function handler(req, res) {
       const description = get(block, "description").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").slice(0, 240);
       return { title: get(block, "title"), link: get(block, "link"), pubDate: get(block, "pubDate"), source: get(block, "source"), image: imageFrom(block), summary: description };
     }).filter(item => item.title && item.link);
+    // Google News RSS often omits image URLs. Use relevant Wikimedia Commons
+    // thumbnails as a visual fallback, while keeping the headline/link attribution.
+    await Promise.all(items.map(async item => {
+      if (item.image) return;
+      try {
+        const terms = item.title.replace(/\s[-|–].*$/, "").slice(0, 90);
+        const commons = "https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=" + encodeURIComponent(terms + " football") + "&gsrnamespace=6&gsrlimit=4&prop=imageinfo&iiprop=url&iiurlwidth=1000&format=json&origin=*";
+        const imageResponse = await fetch(commons, { headers: { "User-Agent": "BrydenSportsHubKE/1.0 (football news thumbnails)" } });
+        if (!imageResponse.ok) return;
+        const imageData = await imageResponse.json();
+        const pages = Object.values((imageData.query && imageData.query.pages) || {});
+        const candidate = pages.find(page => page.imageinfo && page.imageinfo[0] && page.imageinfo[0].thumburl);
+        if (candidate) item.image = candidate.imageinfo[0].thumburl;
+      } catch (_) {}
+    }));
     res.setHeader("Cache-Control", "s-maxage=900, stale-while-revalidate=1800");
     return res.status(200).json({ items });
   } catch (error) {
