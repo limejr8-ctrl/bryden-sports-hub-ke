@@ -74,7 +74,7 @@
  }
 
  function addFixtureBackup(){
-  if(location.pathname!=="\\/fixtures.html")return;
+  if(location.pathname!=="/fixtures.html")return;
   const bar=$(".toolbar"),target=$("#page-data");if(!bar||!target)return;
   const pick=document.createElement("select");pick.id="fd-fixture-league";
   pick.innerHTML='<option value="39">Premier League</option><option value="140">La Liga</option><option value="78">Bundesliga</option><option value="135">Serie A</option><option value="61">Ligue 1</option><option value="2">Champions League</option>';
