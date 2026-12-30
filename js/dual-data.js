@@ -72,5 +72,20 @@
    out.innerHTML=d.available===false?'<div class="empty">'+esc(d.message)+'</div>':'<h3>'+esc(ag.homeTeam?.name||a)+' vs '+esc(ag.awayTeam?.name||b)+'</h3><p><b>'+esc(ag.numberOfMatches??"—")+'</b> meetings · <b>'+esc(ag.totalGoals??"—")+'</b> goals</p><div class="table-wrap"><table><thead><tr><th>RECORD</th><th>'+esc(ag.homeTeam?.name||a)+'</th><th>'+esc(ag.awayTeam?.name||b)+'</th></tr></thead><tbody><tr><td>Wins</td><td>'+esc(ag.homeTeam?.wins??"—")+'</td><td>'+esc(ag.awayTeam?.wins??"—")+'</td></tr><tr><td>Draws</td><td colspan="2">'+esc(ag.homeTeam?.draws??"—")+'</td></tr></tbody></table></div><h3>Recent meetings</h3>'+((d.matches||[]).map(m=>'<p>'+esc(new Date(m.utcDate).toLocaleDateString())+' · '+esc(m.homeTeam?.name)+' '+esc(m.score?.fullTime?.home??"—")+'–'+esc(m.score?.fullTime?.away??"—")+' '+esc(m.awayTeam?.name)+'</p>').join("")||'<p>No recent match list returned.</p>');
   };
  }
- document.addEventListener("DOMContentLoaded",()=>{addTableModes();addScorers();addClubProfiles();addHeadToHead();});
+
+ function addFixtureBackup(){
+  if(location.pathname!=="\\/fixtures.html")return;
+  const bar=$(".toolbar"),target=$("#page-data");if(!bar||!target)return;
+  const pick=document.createElement("select");pick.id="fd-fixture-league";
+  pick.innerHTML='<option value="39">Premier League</option><option value="140">La Liga</option><option value="78">Bundesliga</option><option value="135">Serie A</option><option value="61">Ligue 1</option><option value="2">Champions League</option>';
+  const btn=document.createElement("button");btn.className="btn";btn.textContent="Load backup fixtures";
+  bar.appendChild(pick);bar.appendChild(btn);
+  btn.onclick=async()=>{
+   target.innerHTML='<div class="loading">Loading backup fixtures and results…</div>';
+   const d=await fd("matches",{league:pick.value});
+   const rows=d.matches||[];
+   target.innerHTML=rows.length?'<p class="muted">Backup competition schedule · football-data.org · Some scores and match details may be delayed.</p><div class="match-grid">'+rows.slice(0,80).map(m=>'<article class="match-card"><div class="match-meta"><span>'+esc(m.competition?.name||"Competition")+' · '+esc(m.matchday?"Matchday "+m.matchday:"")+'</span><span>'+esc(new Date(m.utcDate).toLocaleString())+'</span></div><div class="teams"><div class="team"><img src="'+esc(m.homeTeam?.crest||"")+'" alt=""><span>'+esc(m.homeTeam?.shortName||m.homeTeam?.name)+'</span></div><div class="score">'+esc(m.score?.fullTime?.home??"—")+' - '+esc(m.score?.fullTime?.away??"—")+'</div><div class="team away"><span>'+esc(m.awayTeam?.shortName||m.awayTeam?.name)+'</span><img src="'+esc(m.awayTeam?.crest||"")+'" alt=""></div></div><div class="status">'+esc(m.status||"SCHEDULED")+'</div></article>').join("")+'</div>':'<div class="empty">'+esc(d.message||"No backup fixtures are available for this competition.")+'</div>';
+  };
+ }
+ document.addEventListener("DOMContentLoaded",()=>{addTableModes();addScorers();addClubProfiles();addHeadToHead();addFixtureBackup();});
 })();
