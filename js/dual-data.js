@@ -41,18 +41,23 @@
   bar?.appendChild(btn);
  }
  function addClubProfiles(){
-  if(location.pathname!=="\/clubs.html")return;
+  if(location.pathname!=="/clubs.html")return;
   const target=$("#page-data"),bar=$(".toolbar");if(!target||!bar)return;
-  const note=document.createElement("p");note.className="muted";note.textContent="If the primary club directory is incomplete, use the expanded club information below.";
+  const note=document.createElement("p");note.className="muted";note.textContent="Open a club profile to see its stadium, history, coach and squad where the provider makes them available.";
   target.insertAdjacentElement("beforebegin",note);
-  const btn=document.createElement("button");btn.className="btn";btn.textContent="Load expanded club profiles & squads";bar.appendChild(btn);
+  const btn=document.createElement("button");btn.className="btn";btn.textContent="Load expanded club directory";bar.appendChild(btn);
   btn.onclick=async()=>{
-   target.innerHTML='<div class="loading">Loading club profiles and squads…</div>';
-   const d=await fd("teams",{league:$("#league-select").value});
-   const teams=d.teams||[];
+   target.innerHTML='<div class="loading">Loading club directory…</div>';
+   const d=await fd("teams",{league:$("#league-select").value}),teams=d.teams||[];
    if(!teams.length){target.innerHTML='<div class="empty">'+esc(d.message||"No club profiles are available from the secondary provider.")+'</div>';return;}
-   target.innerHTML='<div class="club-grid">'+teams.map(t=>'<article class="club-card"><img src="'+esc(t.crest||"")+'" alt=""><h3>'+esc(t.name)+'</h3><p><b>Country:</b> '+esc(t.area?.name||"—")+'</p><p><b>Founded:</b> '+esc(t.founded||"—")+'</p><p><b>Stadium:</b> '+esc(t.venue||"—")+'</p><p><b>Colours:</b> '+esc(t.clubColors||"—")+'</p><p><b>Coach:</b> '+esc(t.coach?.name||"—")+'</p><details><summary>View squad ('+(t.squad||[]).length+')</summary>'+((t.squad||[]).map(p=>'<p>'+esc(p.name)+' · '+esc(p.position||"Position not listed")+' · '+esc(p.nationality||"")+'</p>').join("")||'<p>Squad data is not included.</p>')+'</details>'+(t.website?'<a href="'+esc(t.website)+'" target="_blank" rel="noopener">Official club website ↗</a>':"")+'</article>').join("")+'</div><p class="muted">Club profiles and squad information supplied by football-data.org.</p>';
+   target.innerHTML='<div class="club-grid">'+teams.map(t=>'<article class="club-card"><img src="'+esc(t.crest||"")+'" alt=""><h3>'+esc(t.name)+'</h3><p>'+esc(t.area?.name||"")+'</p><button class="btn" type="button" data-fd-team="'+esc(t.id)+'">Open club profile & squad</button><div id="fd-team-'+esc(t.id)+'"></div></article>').join("")+'</div><p class="muted">Club directory supplied by football-data.org.</p>';
   };
+  target.addEventListener("click",async e=>{
+   const b=e.target.closest("[data-fd-team]");if(!b)return;
+   const id=b.dataset.fdTeam,box=$("#fd-team-"+id);box.innerHTML='<p class="loading">Loading club profile…</p>';
+   const d=await fd("team",{teamId:id}),squad=d.squad||[];
+   box.innerHTML='<p><b>Founded:</b> '+esc(d.founded||"—")+'</p><p><b>Stadium:</b> '+esc(d.venue||"—")+'</p><p><b>Colours:</b> '+esc(d.clubColors||"—")+'</p><p><b>Coach:</b> '+esc(d.coach?.name||"—")+'</p><p><b>Website:</b> '+(d.website?'<a href="'+esc(d.website)+'" target="_blank" rel="noopener">Official site ↗</a>':"—")+'</p><details open><summary>Squad ('+squad.length+')</summary>'+(squad.length?squad.map(p=>'<p>'+esc(p.name)+' · '+esc(p.position||"Position not listed")+' · '+esc(p.nationality||"")+'</p>').join(""):'<p>Squad information is not available on this plan.</p>')+'</details>';
+  });
  }
  function addHeadToHead(){
   if(!["\/fixtures.html","\/live.html"].includes(location.pathname))return;
