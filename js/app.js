@@ -1,82 +1,123 @@
-const API = "/api/football";
-const $ = (s) => document.querySelector(s);
-const page = location.pathname.split("/").pop().replace(".html", "") || "index";
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-async function football(endpoint, params={}) {
-  const q = new URLSearchParams({endpoint, ...params});
-  const r = await fetch(`${API}?${q}`);
-  const data = await r.json();
-  if (!r.ok || data.errors && Object.keys(data.errors).length) throw new Error(data.message || JSON.stringify(data.errors) || "Football data request failed.");
-  return data.response || [];
+const API="/api/football";
+const $=s=>document.querySelector(s);
+const page=location.pathname.split("/").pop().replace(".html","")||"index";
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function football(endpoint,params={}){
+ const q=new URLSearchParams({endpoint,...params});
+ const r=await fetch(API+"?"+q.toString());
+ const d=await r.json();
+ if(!r.ok||d.errors&&Object.keys(d.errors).length)throw new Error(d.message||JSON.stringify(d.errors)||d.error||"API request failed");
+ return d.response||[];
 }
-function fail(el,e){el.innerHTML=`<div class="error"><b>Could not load data.</b><br>${esc(e.message)}<br><span class="small">Check your Vercel deployment, API key and API-Football plan.</span></div>`;}
+function fail(el,e){el.innerHTML='<div class="error"><b>Could not load data.</b><br>'+esc(e.message)+'<p class="small">Check API-Football coverage, request limits and Vercel settings.</p></div>';}
+let matches=[];
 function fixtureCard(x){
- const h=x.teams?.home||{}, a=x.teams?.away||{}, g=x.goals||{}, st=x.fixture?.status||{};
- const live=["1H","HT","2H","ET","P","LIVE"].includes(st.short);
- const score=st.short==="NS"?"VS":`${g.home ?? 0} - ${g.away ?? 0}`;
- return `<article class="match-card"><div class="match-meta"><span>${esc(x.league?.name||"Football")} · ${esc(x.league?.country||"")}</span><span>${esc(x.fixture?.date?new Date(x.fixture.date).toLocaleString():"")}</span></div><div class="teams"><div class="team"><img src="${esc(h.logo||"")}" alt="" onerror="this.style.display='none'"><span>${esc(h.name)}</span></div><div class="score">${esc(score)}</div><div class="team away"><span>${esc(a.name)}</span><img src="${esc(a.logo||"")}" alt="" onerror="this.style.display='none'"></div></div><div class="status">${live?"● LIVE":esc(st.long||"Match")}${live&&st.elapsed!=null?" · "+st.elapsed+"'":""}</div></article>`;
+ const h=x.teams?.home||{},a=x.teams?.away||{},g=x.goals||{},s=x.fixture?.status||{};
+ const live=["1H","HT","2H","ET","P","LIVE","BT"].includes(s.short);
+ const done=["FT","AET","PEN"].includes(s.short);
+ const score=s.short==="NS"||s.short==="TBD"?"VS":(g.home??0)+" - "+(g.away??0);
+ return '<button type="button" class="match-card match-button" data-fixture="'+esc(x.fixture?.id)+'"><div class="match-meta"><span>'+esc(x.league?.name||"Football")+' · '+esc(x.league?.country||"")+'</span><span>'+esc(x.fixture?.date?new Date(x.fixture.date).toLocaleString():"")+'</span></div><div class="teams"><div class="team"><img src="'+esc(h.logo||"")+'" alt="" onerror="this.style.display=\'none\'"><span>'+esc(h.name)+'</span></div><div class="score">'+esc(score)+'</div><div class="team away"><span>'+esc(a.name)+'</span><img src="'+esc(a.logo||"")+'" alt="" onerror="this.style.display=\'none\'"></div></div><div class="status">'+(live?"● LIVE":done?"FULL TIME":esc(s.long||"Match"))+(live&&s.elapsed!=null?" · "+s.elapsed+"'":"")+'</div><span class="match-hint">Open match centre ↗</span></button>';
 }
-async function loadMatches(target, liveOnly=false){
+function renderMatches(target){
+ const term=($("#search")?.value||"").trim().toLowerCase(),filter=$("#status-filter")?.value||"all";
+ const list=matches.filter(x=>{
+  const s=x.fixture?.status?.short||"",live=["1H","HT","2H","ET","P","LIVE","BT"].includes(s),up=["NS","TBD"].includes(s),done=["FT","AET","PEN"].includes(s);
+  const text=[x.teams?.home?.name,x.teams?.away?.name,x.league?.name,x.league?.country].join(" ").toLowerCase();
+  return text.includes(term)&&(filter==="all"||(filter==="live"&&live)||(filter==="upcoming"&&up)||(filter==="finished"&&done));
+ });
+ target.innerHTML=list.length?'<div class="match-grid">'+list.map(fixtureCard).join("")+'</div>':'<div class="empty">No matches match your search or filter. Try another team or choose All matches.</div>';
+}
+async function loadMatches(target,liveOnly){
  target.innerHTML='<div class="loading">Loading match data…</div>';
- try{
-  const data=await football("fixtures",liveOnly?{live:"all"}:{date:new Date().toISOString().slice(0,10)});
-  target.innerHTML=data.length?data.slice(0,30).map(fixtureCard).join(""):'<div class="empty">No matches returned for this selection. Try another date or competition.</div>';
- }catch(e){fail(target,e);}
+ try{matches=await football("fixtures",liveOnly?{live:"all"}:{date:new Date().toISOString().slice(0,10)});renderMatches(target);}
+ catch(e){fail(target,e);}
 }
-async function loadTable(target, league, season){
- target.innerHTML='<div class="loading">Loading standings…</div>';
+function matchModal(){
+ let m=$("#bsh-match-modal");
+ if(!m){
+  m=document.createElement("div");m.id="bsh-match-modal";m.className="match-modal";
+  m.innerHTML='<div class="match-modal-backdrop" data-close="1"></div><section class="match-modal-panel" role="dialog" aria-modal="true"><button class="modal-close" data-close="1" aria-label="Close">×</button><div id="bsh-match-detail"></div></section>';
+  document.body.appendChild(m);
+  m.addEventListener("click",e=>{if(e.target.closest("[data-close]"))m.classList.remove("open");});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape")m.classList.remove("open");});
+ }
+ return m;
+}
+async function openMatch(id){
+ const m=matchModal(),box=$("#bsh-match-detail"),match=matches.find(x=>String(x.fixture?.id)===String(id));
+ m.classList.add("open");box.innerHTML='<div class="loading">Loading match events, statistics and line-ups…</div>';
  try{
-  const d=await football("standings",{league,season}); const rows=d[0]?.league?.standings?.[0]||[];
-  target.innerHTML=rows.length?`<div class="table-wrap"><table><thead><tr><th>#</th><th>CLUB</th><th>PLAYED</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>PTS</th></tr></thead><tbody>${rows.map(t=>`<tr><td>${t.rank}</td><td><img class="club-logo" src="${esc(t.team.logo)}" alt="" style="width:22px;height:22px;vertical-align:middle;margin-right:8px">${esc(t.team.name)}</td><td>${t.all.played}</td><td>${t.all.win}</td><td>${t.all.draw}</td><td>${t.all.lose}</td><td>${t.goalsDiff}</td><td><b>${t.points}</b></td></tr>`).join("")}</tbody></table></div>`:'<div class="empty">No standings were returned for this league and season.</div>';
+  const results=await Promise.allSettled([football("fixtures/events",{fixture:id}),football("fixtures/statistics",{fixture:id}),football("fixtures/lineups",{fixture:id})]);
+  const events=results[0].status==="fulfilled"?results[0].value:[],stats=results[1].status==="fulfilled"?results[1].value:[],lineups=results[2].status==="fulfilled"?results[2].value:[];
+  const home=match?.teams?.home?.name||"Home",away=match?.teams?.away?.name||"Away",goals=match?.goals||{};
+  const ev=events.length?events.map(e=>'<div class="event-row"><b>'+esc(e.time?.elapsed??"")+'\'</b><span>'+esc(e.type)+' · '+esc(e.detail)+' — '+esc(e.player?.name||"")+'</span><small>'+esc(e.team?.name||"")+(e.assist?.name?" · Assist: "+esc(e.assist.name):"")+'</small></div>').join(""):'<p class="muted">No events are available yet.</p>';
+  let statRows=[];
+  if(stats.length&&stats[0].statistics)statRows=stats[0].statistics.map((s,i)=>'<tr><td>'+esc(s.value??"—")+'</td><td>'+esc(s.type)+'</td><td>'+esc(stats[1]?.statistics?.[i]?.value??"—")+'</td></tr>');
+  const stat=statRows.length?'<div class="table-wrap"><table><thead><tr><th>'+esc(home)+'</th><th>STATISTIC</th><th>'+esc(away)+'</th></tr></thead><tbody>'+statRows.join("")+'</tbody></table></div>':'<p class="muted">Match statistics are not available.</p>';
+  const lu=lineups.length?'<div class="lineup-grid">'+lineups.map(t=>'<div class="lineup-card"><h3>'+esc(t.team?.name)+' · '+esc(t.formation||"")+'</h3><b>Starting XI</b>'+((t.startXI||[]).map(p=>'<p>'+esc(p.player?.number)+' · '+esc(p.player?.name)+'</p>').join(""))||'<p>Not published</p>')+'<b>Substitutes</b>'+((t.substitutes||[]).map(p=>'<p>'+esc(p.player?.number)+' · '+esc(p.player?.name)+'</p>').join(""))+'</div>').join("")+'</div>':'<p class="muted">Line-ups have not been published yet.</p>';
+  box.innerHTML='<p class="eyebrow">BRYDEN SPORTS HUB KE / MATCH CENTRE</p><h2>'+esc(home)+' '+esc(goals.home??"—")+' - '+esc(goals.away??"—")+' '+esc(away)+'</h2><p class="muted">'+esc(match?.league?.name||"")+' · '+esc(match?.fixture?.status?.long||"")+'</p><nav class="detail-tabs"><a href="#bsh-events">Events</a><a href="#bsh-stats">Statistics</a><a href="#bsh-lineups">Line-ups</a></nav><h3 id="bsh-events">Goals & match events</h3>'+ev+'<h3 id="bsh-stats">Match statistics</h3>'+stat+'<h3 id="bsh-lineups">Line-ups</h3>'+lu;
+ }catch(e){box.innerHTML='<div class="error">Match detail request failed: '+esc(e.message)+'</div>';}
+}
+async function loadTable(target,league,season){
+ target.innerHTML='<div class="loading">Loading '+esc(season)+' standings…</div>';
+ try{
+  const d=await football("standings",{league,season}),rows=d[0]?.league?.standings?.[0]||[];
+  target.innerHTML=rows.length?'<p class="muted">'+esc(d[0].league.name)+' · '+esc(season)+' season</p><div class="table-wrap"><table><thead><tr><th>#</th><th>CLUB</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>PTS</th></tr></thead><tbody>'+rows.map(t=>'<tr><td>'+t.rank+'</td><td><img class="club-logo" src="'+esc(t.team.logo)+'" alt="" style="width:22px;height:22px;vertical-align:middle;margin-right:8px">'+esc(t.team.name)+'</td><td>'+t.all.played+'</td><td>'+t.all.win+'</td><td>'+t.all.draw+'</td><td>'+t.all.lose+'</td><td>'+t.goalsDiff+'</td><td><b>'+t.points+'</b></td></tr>').join("")+'</tbody></table></div>':'<div class="empty">No standings returned for this league and season. The season may not have started or may not be covered by your API plan.</div>';
  }catch(e){fail(target,e);}
 }
 async function loadClubs(target,league,season){
  target.innerHTML='<div class="loading">Loading clubs…</div>';
- try{const d=await football("teams",{league,season});target.innerHTML=d.length?`<div class="club-grid">${d.map(x=>`<article class="club-card"><img src="${esc(x.team.logo)}" alt="${esc(x.team.name)}"><h3>${esc(x.team.name)}</h3><p>${esc(x.venue?.name||"Venue information unavailable")}</p><p>${esc(x.team.country||"")}</p></article>`).join("")}</div>`:'<div class="empty">No clubs found.</div>';}catch(e){fail(target,e);}
+ try{const d=await football("teams",{league,season});target.innerHTML=d.length?'<div class="club-grid">'+d.map(x=>'<article class="club-card"><img src="'+esc(x.team.logo)+'" alt=""><h3>'+esc(x.team.name)+'</h3><p>'+esc(x.venue?.name||"Venue unavailable")+'</p><p>'+esc(x.team.country||"")+'</p></article>').join("")+'</div>':'<div class="empty">No clubs found.</div>';}catch(e){fail(target,e);}
 }
 async function loadPlayers(target,name,league,season){
- target.innerHTML='<div class="loading">Searching player profiles…</div>';
- try{const p={league,season};if(name)p.search=name;else p.page="1";const d=await football("players",p);target.innerHTML=d.length?`<div class="player-grid">${d.map(x=>`<article class="player-card"><img src="${esc(x.player.photo)}" alt="${esc(x.player.name)}" loading="lazy" onerror="this.style.opacity='.2'"><h3>${esc(x.player.name)}</h3><p>${esc(x.statistics?.[0]?.team?.name||"")}</p><p>${esc(x.player.nationality||"")}${x.player.age?" · "+x.player.age+" years":""}</p></article>`).join("")}</div>`:'<div class="empty">No player profiles found. Try a shorter name or another league.</div>';}catch(e){fail(target,e);}
+ target.innerHTML='<div class="loading">Loading players…</div>';
+ try{const p={league,season};if(name)p.search=name;else p.page="1";const d=await football("players",p);target.innerHTML=d.length?'<div class="player-grid">'+d.map(x=>'<article class="player-card"><img src="'+esc(x.player.photo)+'" alt="'+esc(x.player.name)+'" loading="lazy"><h3>'+esc(x.player.name)+'</h3><p>'+esc(x.statistics?.[0]?.team?.name||"")+'</p><p>'+esc(x.player.nationality||"")+'</p></article>').join("")+'</div>':'<div class="empty">No players found. Try another name.</div>';}catch(e){fail(target,e);}
 }
 async function loadManagers(target,league){
  target.innerHTML='<div class="loading">Loading managers…</div>';
- try{const d=await football("coachs",{league});target.innerHTML=d.length?`<div class="player-grid">${d.map(x=>`<article class="player-card"><img src="${esc(x.photo||"")}" alt="${esc(x.name)}" loading="lazy"><h3>${esc(x.name)}</h3><p>${esc(x.nationality||"")}</p></article>`).join("")}</div>`:'<div class="empty">No manager records returned for this league.</div>';}catch(e){fail(target,e);}
+ try{const d=await football("coachs",{league});target.innerHTML=d.length?'<div class="player-grid">'+d.map(x=>'<article class="player-card"><img src="'+esc(x.photo||"")+'" alt=""><h3>'+esc(x.name)+'</h3><p>'+esc(x.nationality||"")+'</p></article>').join("")+'</div>':'<div class="empty">No manager records found.</div>';}catch(e){fail(target,e);}
+}
+async function searchTransferTeams(results,target,query){
+ if(!query.trim()){results.innerHTML="";return;}
+ results.innerHTML='<div class="loading">Searching clubs…</div>';
+ try{const d=await football("teams",{search:query.trim()});results.innerHTML=d.length?d.slice(0,12).map(x=>'<button type="button" class="club-result" data-team="'+x.team.id+'" data-name="'+esc(x.team.name)+'"><img src="'+esc(x.team.logo)+'" alt=""><span><b>'+esc(x.team.name)+'</b><small>'+esc(x.team.country||"")+'</small></span><span>View transfers ↗</span></button>').join(""):'<p class="muted">No clubs found. Try another spelling.</p>';}catch(e){fail(results,e);}
 }
 async function loadTransfers(target,team){
  target.innerHTML='<div class="loading">Loading transfer records…</div>';
- try{const d=await football("transfers",team?{team}:{});const rows=d.flatMap(x=>(x.transfers||[]).map(t=>({player:x.player,transfer:t})));target.innerHTML=rows.length?`<div class="table-wrap"><table><thead><tr><th>PLAYER</th><th>DATE</th><th>FROM</th><th>TO</th><th>TYPE</th></tr></thead><tbody>${rows.slice(0,50).map(x=>`<tr><td>${esc(x.player.name)}</td><td>${esc(x.transfer.date)}</td><td>${esc(x.transfer.teams?.in?.name)}</td><td>${esc(x.transfer.teams?.out?.name)}</td><td>${esc(x.transfer.type)}</td></tr>`).join("")}</tbody></table></div>`:'<div class="empty">No transfer records returned. Try entering a team ID.</div>';}catch(e){fail(target,e);}
+ try{const d=await football("transfers",{team}),rows=d.flatMap(x=>(x.transfers||[]).map(t=>({player:x.player,transfer:t})));target.innerHTML=rows.length?'<div class="table-wrap"><table><thead><tr><th>PLAYER</th><th>DATE</th><th>FROM</th><th>TO</th><th>TYPE</th></tr></thead><tbody>'+rows.slice(0,60).map(x=>'<tr><td>'+esc(x.player.name)+'</td><td>'+esc(x.transfer.date)+'</td><td>'+esc(x.transfer.teams?.out?.name)+'</td><td>'+esc(x.transfer.teams?.in?.name)+'</td><td>'+esc(x.transfer.type)+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty">No transfer records returned for this club. Coverage depends on API-Football data and plan.</div>';}catch(e){fail(target,e);}
 }
-async function loadNews(target,q="football"){
+async function loadNews(target,q){
  target.innerHTML='<div class="loading">Loading football headlines…</div>';
- try{const r=await fetch(`/api/news?q=${encodeURIComponent(q)}`);const d=await r.json();if(!r.ok)throw new Error(d.error||"News feed unavailable");target.innerHTML=d.items?.length?`<div class="news-grid">${d.items.map(n=>`<article class="news-card"><p>${esc(n.source||"Football news")} · ${esc(n.pubDate||"")}</p><h3>${esc(n.title)}</h3><a href="${esc(n.link)}" target="_blank" rel="noopener noreferrer">Read publisher story ↗</a></article>`).join("")}</div>`:'<div class="empty">No headlines found.</div>';}catch(e){fail(target,e);}
+ try{const r=await fetch("/api/news?q="+encodeURIComponent(q||"football")),d=await r.json();if(!r.ok)throw new Error(d.error||"News unavailable");target.innerHTML=d.items?.length?'<div class="news-grid">'+d.items.map(n=>'<article class="news-card"><p>'+esc(n.source||"Football news")+' · '+esc(n.pubDate||"")+'</p><h3>'+esc(n.title)+'</h3><a href="'+esc(n.link)+'" target="_blank" rel="noopener noreferrer">Read story ↗</a></article>').join("")+'</div>':'<div class="empty">No headlines found.</div>';}catch(e){fail(target,e);}
 }
 function setup(){
  const toggle=$(".menu-toggle"),nav=$(".nav");if(toggle&&nav)toggle.onclick=()=>nav.classList.toggle("open");
  const target=$("#page-data");
  if(page==="live"||page==="fixtures"){
   const load=()=>loadMatches(target,page==="live");
-  $("#refresh")?.addEventListener("click",load);load();
+  $("#refresh")?.addEventListener("click",load);
+  $("#search")?.addEventListener("input",()=>renderMatches(target));
+  $("#status-filter")?.addEventListener("change",()=>renderMatches(target));
+  target?.addEventListener("click",e=>{const b=e.target.closest("[data-fixture]");if(b)openMatch(b.dataset.fixture);});
+  load();
  }else if(page==="leagues"||page==="statistics"){
   const load=()=>loadTable(target,$("#league-select").value,$("#season-select").value);
-  $("#refresh")?.addEventListener("click",load);load();
+  $("#refresh")?.addEventListener("click",load);$("#league-select")?.addEventListener("change",load);$("#season-select")?.addEventListener("change",load);load();
  }else if(page==="clubs"){
-  const load=()=>loadClubs(target,$("#league-select").value,$("#season-select").value);
-  $("#refresh")?.addEventListener("click",load);load();
+  const load=()=>loadClubs(target,$("#league-select").value,$("#season-select").value);$("#refresh")?.addEventListener("click",load);load();
  }else if(page==="players"){
-  const load=()=>loadPlayers(target,$("#player-search").value.trim(),$("#league-select").value,$("#season-select").value);
-  $("#refresh")?.addEventListener("click",load);load();
+  const load=()=>loadPlayers(target,$("#player-search").value.trim(),$("#league-select").value,$("#season-select").value);$("#refresh")?.addEventListener("click",load);load();
  }else if(page==="managers"){
-  const load=()=>loadManagers(target,$("#league-select").value);
-  $("#refresh")?.addEventListener("click",load);load();
+  const load=()=>loadManagers(target,$("#league-select").value);$("#refresh")?.addEventListener("click",load);load();
  }else if(page==="transfers"){
-  const load=()=>loadTransfers(target,$("#team-id").value.trim());$("#refresh")?.addEventListener("click",load);load();
+  const search=$("#team-search"),results=$("#team-results");let timer;
+  search?.addEventListener("input",()=>{clearTimeout(timer);timer=setTimeout(()=>searchTransferTeams(results,target,search.value),350);});
+  results?.addEventListener("click",e=>{const b=e.target.closest("[data-team]");if(b){search.value=b.dataset.name;results.innerHTML="";loadTransfers(target,b.dataset.team);}});
+  target.innerHTML='<div class="empty">Search for a club above and select it to view available transfer records.</div>';
  }else if(page==="news"){
   const load=()=>loadNews(target,$("#news-search").value.trim()||"football");$("#refresh")?.addEventListener("click",load);load();
  }else if(page==="account"){
-  const input=$("#favourite-club"),msg=$("#saved-message");input.value=localStorage.getItem("bshke-favourite")||"";
-  $("#save-favourite").onclick=()=>{localStorage.setItem("bshke-favourite",input.value.trim());msg.textContent=input.value.trim()?`Saved: ${input.value.trim()}`:"Favourite cleared.";};
- }else if(page==="index"){
-  loadMatches($("#home-live"),true);loadNews($("#home-news"),"football");
- }
+  const input=$("#favourite-club"),msg=$("#saved-message");if(input){input.value=localStorage.getItem("bshke-favourite")||"";$("#save-favourite").onclick=()=>{localStorage.setItem("bshke-favourite",input.value.trim());msg.textContent=input.value.trim()?"Saved: "+input.value.trim():"Favourite cleared.";};}
+ }else if(page==="index"){if($("#home-live"))loadMatches($("#home-live"),true);if($("#home-news"))loadNews($("#home-news"),"football");}
 }
 document.addEventListener("DOMContentLoaded",setup);
