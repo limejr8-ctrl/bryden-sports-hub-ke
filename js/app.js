@@ -98,7 +98,7 @@ async function loadNews(target,q){
 }
 function setup(){
  document.addEventListener("click",e=>{const b=e.target.closest("[data-fixture]");if(b)openMatch(b.dataset.fixture);});
- const toggle=$(".menu-toggle"),nav=$(".nav");if(toggle&&nav)toggle.onclick=()=>nav.classList.toggle("open");
+ const toggle=$(".menu-toggle"),nav=$(".nav");if(toggle&&nav)toggle.onclick=()=>{const open=nav.classList.toggle("open");toggle.setAttribute("aria-expanded",String(open));};
  const target=$("#page-data");
  if(page==="live"||page==="fixtures"){
   const load=()=>loadMatches(target,page==="live");
