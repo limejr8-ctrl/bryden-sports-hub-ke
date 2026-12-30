@@ -124,9 +124,19 @@ function setup(){
   const load=()=>loadNews(target,$("#news-search").value.trim()||"football");$("#refresh")?.addEventListener("click",load);load();
  }else if(page==="account"){
   const input=$("#favourite-club"),msg=$("#saved-message");if(input){input.value=localStorage.getItem("bshke-favourite")||"";$("#save-favourite").onclick=()=>{localStorage.setItem("bshke-favourite",input.value.trim());msg.textContent=input.value.trim()?"Saved: "+input.value.trim():"Favourite cleared.";};}
- }else if(page==="index"){if($("#home-live"))loadMatches($("#home-live"),true);if($("#home-news"))loadNews($("#home-news"),"football");loadDashboardPlayers();}
+ }else if(page==="index"){if($("#home-live"))loadMatches($("#home-live"),true);if($("#home-news"))loadNews($("#home-news"),"football");loadDashboardPlayers();loadFamousPlayers();}
 }
 document.addEventListener("DOMContentLoaded",setup);
+
+async function loadFamousPlayers(){
+ const target=$("#famous-players");if(!target)return;
+ const picks=[["Erling Haaland","39"],["Bukayo Saka","39"],["Martin Odegaard","39"],["Kylian Mbappe","140"],["Lamine Yamal","140"],["Jude Bellingham","140"]];
+ target.innerHTML='<div class="loading">Loading player portraits…</div>';
+ const results=await Promise.allSettled(picks.map(([name,league])=>football("players",{search:name,league,season:"2026"})));
+ const players=results.map((r,i)=>r.status==="fulfilled"?r.value.find(x=>(x.player?.name||"").toLowerCase()===picks[i][0].toLowerCase())||r.value[0]:null).filter(Boolean);
+ target.innerHTML=players.length?players.map(x=>{const p=x.player||{},team=x.statistics?.[0]?.team?.name||"";return '<a class="famous-player-card" href="players.html" aria-label="View '+esc(p.name)+' profile"><img src="'+esc(p.photo||"")+'" alt="'+esc(p.name||"Player")+'" loading="lazy" onerror="this.style.display=\'none\'"><div class="famous-player-info"><b>'+esc(p.name||"")+'</b><small>'+esc(team)+'</small><span>VIEW PLAYER ↗</span></div></a>';}).join(""):'<div class="empty">Player portraits are not available from the current API response.</div>';
+}
+
 async function loadDashboardPlayers(){
  const trending=$("#trending-players"),rated=$("#top-rated-players");
  const league="39",season="2026";
