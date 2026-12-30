@@ -10,14 +10,20 @@ module.exports = async function handler(req, res) {
   for (const [name, value] of Object.entries(req.query)) {
     if (name !== "endpoint" && typeof value === "string") params.set(name, value);
   }
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
   try {
     const upstream = await fetch("https://v3.football.api-sports.io/" + endpoint + (params.size ? "?" + params.toString() : ""), {
-      headers: { "x-apisports-key": key }
+      headers: { "x-apisports-key": key },
+      signal: controller.signal
     });
     const body = await upstream.json();
     res.setHeader("Cache-Control", "s-maxage=60, stale-while-revalidate=120");
     return res.status(upstream.status).json(body);
   } catch (e) {
-    return res.status(502).json({ error: "Could not reach API-Football." });
+    const timedOut = e && e.name === "AbortError";
+    return res.status(502).json({ error: timedOut ? "API-Football took too long to respond. Please try again." : "Could not reach API-Football." });
+  } finally {
+    clearTimeout(timeout);
   }
 };
