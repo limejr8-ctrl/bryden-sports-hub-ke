@@ -29,8 +29,14 @@ function renderMatches(target){
 }
 async function loadMatches(target,liveOnly){
  target.innerHTML='<div class="loading">Loading match data…</div>';
- try{matches=await football("fixtures",liveOnly?{live:"all"}:{date:new Date().toISOString().slice(0,10)});renderMatches(target);}
- catch(e){fail(target,e);}
+ try{
+  matches=await football("fixtures",liveOnly?{live:"all"}:{date:new Date().toISOString().slice(0,10)});
+  if(liveOnly&&!matches.length){
+   target.innerHTML='<div class="loading">No live games right now — checking today’s fixtures…</div>';
+   matches=await football("fixtures",{date:new Date().toISOString().slice(0,10)});
+  }
+  renderMatches(target);
+ }catch(e){fail(target,e);}
 }
 function matchModal(){
  let m=$("#bsh-match-modal");
@@ -135,7 +141,8 @@ async function loadDashboardPlayers(){
   if(trending)trending.innerHTML=d.length?'<div class="dashboard-player-list">'+d.slice(0,5).map(card).join("")+'</div>':'<div class="empty">Top scorer data is not available for this competition and season.</div>';
  }catch(e){if(trending)fail(trending,e);}
  try{
-  const d=await football("players",{league,season,page:"1"});
+  const pages=await Promise.allSettled([1,2,3].map(page=>football("players",{league,season,page:String(page)})));
+  const d=pages.filter(x=>x.status==="fulfilled").flatMap(x=>x.value);
   const ranked=d.map(x=>({player:x.player,statistics:x.statistics||[]})).map(x=>({...x,rating:Number(x.statistics[0]?.games?.rating)||0})).filter(x=>x.rating>0).sort((a,b)=>b.rating-a.rating).slice(0,5);
   if(rated)rated.innerHTML=ranked.length?'<div class="dashboard-player-list">'+ranked.map(x=>'<article class="dashboard-player"><img src="'+esc(x.player.photo||"")+'" alt="'+esc(x.player.name||"Player")+'" loading="lazy"><div><b>'+esc(x.player.name)+'</b><small>'+esc(x.statistics[0]?.team?.name||"")+'</small><span>Season rating <strong class="rating-score">'+x.rating.toFixed(2)+'/10</strong></span></div></article>').join("")+'</div>':'<div class="empty">Player ratings are not available yet for this league and season.</div>';
  }catch(e){if(rated)fail(rated,e);}
