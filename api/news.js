@@ -5,10 +5,10 @@ module.exports = async function handler(req, res) {
     const response = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0" } });
     if (!response.ok) return res.status(502).json({ error: "News provider unavailable." });
     const xml = await response.text();
-    const blocks = [...xml.matchAll(/<item>([\\s\\S]*?)<\\/item>/gi)].slice(0, 12);
+    const blocks = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)].slice(0, 12);
     const get = (block, name) => {
-      const match = block.match(new RegExp("<" + name + "(?:\\\\s[^>]*)?>([\\\\s\\S]*?)<\\\\/" + name + ">", "i"));
-      return (match ? match[1] : "").replace(/<!\\[CDATA\\[|\\]\\]>/g, "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim();
+      const match = block.match(new RegExp("<" + name + "(?:\\s[^>]*)?>([\\s\\S]*?)<\\/" + name + ">", "i"));
+      return (match ? match[1] : "").replace(/<!\[CDATA\[|\]\]>/g, "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").trim();
     };
     const imageFrom = block => {
       const patterns = [
@@ -25,7 +25,7 @@ module.exports = async function handler(req, res) {
     };
     const items = blocks.map(entry => {
       const block = entry[1];
-      const description = get(block, "description").replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").slice(0, 240);
+      const description = get(block, "description").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").slice(0, 240);
       return { title: get(block, "title"), link: get(block, "link"), pubDate: get(block, "pubDate"), source: get(block, "source"), image: imageFrom(block), summary: description };
     }).filter(item => item.title && item.link);
     res.setHeader("Cache-Control", "s-maxage=900, stale-while-revalidate=1800");
