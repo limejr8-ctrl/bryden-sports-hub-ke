@@ -146,3 +146,30 @@
 @media(max-width:1050px){.home-page .site-header{flex-wrap:wrap}.home-page .nav{gap:12px}.home-page .header-live{display:none}.hero-art{right:3%;opacity:.75}.home-hero{padding-left:6%}.home-stats-strip{padding:0 3%}.home-stats-strip>a{padding:14px 12px}}
 @media(max-width:760px){.home-page .site-header{padding:12px 16px;align-items:center}.home-page .nav{display:none;position:absolute;top:70px;left:0;right:0;padding:18px;background:#0b1016;border-bottom:1px solid #28343a;z-index:30;flex-direction:column;align-items:stretch}.home-page .nav.open{display:flex}.home-page .nav a{padding:9px 3px}.home-page .header-live{display:none}.home-ticker{padding:9px 16px;font-size:9px}.ticker-mark{display:none}.home-hero{min-height:475px;padding:60px 23px 35px}.home-hero h1{font-size:clamp(68px,16vw,100px)}.home-hero-desc{max-width:370px;font-size:12px}.hero-art{right:-90px;top:56%;width:310px;height:310px;opacity:.25}.ring-one{width:290px;height:290px}.ring-two{width:220px;height:220px}.ring-three{width:145px;height:145px}.hero-ball{font-size:145px}.hero-signature{margin-top:40px}.hero-index{right:18px}.home-stats-strip{grid-template-columns:1fr 1fr;padding:0 12px}.home-stats-strip>a{min-height:70px;border-bottom:1px solid #202a30}.home-stats-strip>a:nth-child(odd){border-left:1px solid #202a30}.home-section{padding:48px 16px 0}.home-section-heading{align-items:end}.home-section-heading h2{font-size:39px}.home-section-link{font-size:8px;gap:7px}.home-match-grid{grid-template-columns:1fr}.home-news-grid{grid-template-columns:1fr 1fr}.home-page .news-card img{height:130px}.home-page .news-card h3{font-size:12px;min-height:unset}.home-player-panels{grid-template-columns:1fr}.home-bottom-banner{margin:55px 14px 45px;padding:28px 22px;grid-template-columns:1fr;gap:20px}.home-bottom-banner:after{right:-20px}.footer-code{display:none}}
 @media(max-width:430px){.home-news-grid{grid-template-columns:1fr}.home-page .news-card img{height:180px}.home-section-heading{gap:10px}.home-section-link{max-width:90px;text-align:right;line-height:1.4}.home-live-intro{align-items:flex-start;flex-wrap:wrap}.home-live-intro>span:last-child{width:100%;padding-left:18px}.home-btn{padding:12px 13px;gap:12px}.home-hero{min-height:455px}}
+
+/* Competition trophy showcase + famous player gallery */
+.competition-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.competition-card{min-height:310px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;padding:30px 34px;border:1px solid #39443d;border-radius:5px;background:linear-gradient(110deg,#14221e,#1b3428 65%,#263c2e);transition:transform .2s,border-color .2s}
+.competition-card:hover{transform:translateY(-4px);border-color:var(--home-accent)}
+.laliga-card{background:linear-gradient(110deg,#241c18,#3a2921 65%,#4a3020);border-color:#514034}
+.competition-copy{position:relative;z-index:2;max-width:60%}
+.competition-tag{font-size:9px;letter-spacing:1.7px;font-weight:900;color:var(--home-accent)}
+.competition-copy h3{font:900 clamp(35px,4.5vw,58px)/.86 'Barlow Condensed';margin:17px 0 12px;letter-spacing:.3px}
+.laliga-card .competition-copy h3{color:#ffe0ae}
+.competition-copy p{max-width:260px;color:#b8c4ba;font-size:12px;line-height:1.6}
+.competition-copy>b{display:inline-block;margin-top:14px;font-size:9px;letter-spacing:1.2px;color:var(--home-accent)}
+.trophy-art{position:absolute;right:4%;bottom:-25px;width:43%;height:285px;display:grid;place-items:center;opacity:.95;filter:drop-shadow(0 20px 20px #0008)}
+.trophy-art svg{height:100%;width:100%;overflow:visible}
+.epl-trophy{transform:rotate(-7deg)}
+.laliga-trophy{transform:rotate(6deg);filter:drop-shadow(0 20px 20px #0008)}
+.competition-watermark{position:absolute;right:16px;top:10px;font:900 70px 'Barlow Condensed';color:#ffffff0b}
+.famous-player-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.famous-player-card{position:relative;min-width:0;min-height:260px;overflow:hidden;background:#111a20;border:1px solid #27343b;border-radius:4px}
+.famous-player-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top center;transition:transform .35s;mask-image:linear-gradient(#000 55%,transparent 100%)}
+.famous-player-card:hover img{transform:scale(1.06)}
+.famous-player-info{position:absolute;left:0;right:0;bottom:0;padding:38px 12px 13px;background:linear-gradient(transparent,#0b1117 42%)}
+.famous-player-info b{display:block;font:800 19px/1.05 'Barlow Condensed';text-transform:uppercase}
+.famous-player-info small{display:block;margin-top:5px;color:#aab7ae;font-size:9px;letter-spacing:.6px}
+.famous-player-info span{display:inline-block;margin-top:8px;color:var(--home-accent);font-size:8px;font-weight:900;letter-spacing:1px}
+@media(max-width:900px){.famous-player-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.competition-card{min-height:275px;padding:24px}}
+@media(max-width:600px){.competition-grid{grid-template-columns:1fr}.competition-card{min-height:260px}.trophy-art{width:42%;height:235px;right:0}.competition-copy{max-width:68%}.famous-player-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.famous-player-card{min-height:245px}}
