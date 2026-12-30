@@ -100,8 +100,16 @@ async function loadTransfers(target,team){
  try{const d=await football("transfers",{team}),rows=d.flatMap(x=>(x.transfers||[]).map(t=>({player:x.player,transfer:t})));target.innerHTML=rows.length?'<div class="table-wrap"><table><thead><tr><th>PLAYER</th><th>DATE</th><th>FROM</th><th>TO</th><th>TYPE</th></tr></thead><tbody>'+rows.slice(0,60).map(x=>'<tr><td>'+esc(x.player.name)+'</td><td>'+esc(x.transfer.date)+'</td><td>'+esc(x.transfer.teams?.out?.name)+'</td><td>'+esc(x.transfer.teams?.in?.name)+'</td><td>'+esc(x.transfer.type)+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty">No transfer records returned for this club. Coverage depends on API-Football data and plan.</div>';}catch(e){fail(target,e);}
 }
 async function loadNews(target,q){
- target.innerHTML='<div class="loading">Loading football headlines…</div>';
- try{const r=await fetch("/api/news?q="+encodeURIComponent(q||"football")),d=await r.json();if(!r.ok)throw new Error(d.error||"News unavailable");target.innerHTML=d.items?.length?'<div class="news-grid">'+d.items.map(n=>'<article class="news-card">'+(n.image?'<img src="'+esc(n.image)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">':'')+'<p>'+esc(n.source||"Football news")+' · '+esc(n.pubDate||"")+'</p><h3>'+esc(n.title)+'</h3><a href="'+esc(n.link)+'" target="_blank" rel="noopener noreferrer">Read story ↗</a></article>').join("")+'</div>':'<div class="empty">No headlines found.</div>';}catch(e){fail(target,e);}
+ target.innerHTML='<div class="loading">Loading the latest football headlines…</div>';
+ try{
+  const r=await fetch("/api/news?q="+encodeURIComponent(q||"football")),d=await r.json();
+  if(!r.ok)throw new Error(d.error||"News unavailable");
+  const items=(d.items||[]).filter(n=>n.title&&n.link);
+  if(!items.length){target.innerHTML='<div class="empty">No headlines found. Try another search.</div>';return;}
+  const lead=items[0],rest=items.slice(1);
+  const story=n=>'<article class="bsh-story-card">'+(n.image?'<a class="bsh-story-image" href="'+esc(n.link)+'" target="_blank" rel="noopener noreferrer"><img src="'+esc(n.image)+'" alt="" loading="lazy" onerror="this.parentElement.style.display=\'none\'"></a>':'')+'<div class="bsh-story-copy"><p class="bsh-story-source">'+esc(n.source||"Football publisher")+' <span>·</span> '+esc(n.pubDate||"")+'</p><h3><a href="'+esc(n.link)+'" target="_blank" rel="noopener noreferrer">'+esc(n.title)+'</a></h3><a class="bsh-read-link" href="'+esc(n.link)+'" target="_blank" rel="noopener noreferrer">READ FULL STORY ↗</a></div></article>';
+  target.innerHTML='<div class="bsh-news-layout"><section class="bsh-lead-story"><div class="bsh-news-label"><span class="bsh-live-dot"></span> TOP FOOTBALL STORY</div>'+story(lead)+'</section><section class="bsh-more-stories"><div class="bsh-news-label">LATEST HEADLINES <span>· '+rest.length+' STORIES</span></div><div class="bsh-news-list">'+rest.map(story).join("")+'</div></section></div><p class="bsh-news-credit">Headlines and links are provided by Google News RSS and the original publishers. Select a story to read it on its publisher’s website.</p>';
+ }catch(e){fail(target,e);}
 }
 function setup(){
  document.addEventListener("click",e=>{const b=e.target.closest("[data-fixture]");if(b)openMatch(b.dataset.fixture);});
