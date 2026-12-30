@@ -3,7 +3,7 @@ module.exports = async function handler(req, res) {
   if (req.method !== "GET") return res.status(405).json({ error: "Method not allowed" });
   const key = process.env.API_FOOTBALL_KEY;
   if (!key) return res.status(500).json({ error: "API_FOOTBALL_KEY is not configured in Vercel." });
-  const allowed = new Set(["fixtures", "leagues", "teams", "players", "standings", "transfers", "coachs", "players/squads", "fixtures/statistics", "fixtures/events", "fixtures/lineups"]);
+  const allowed = new Set(["fixtures", "leagues", "teams", "players", "players/topscorers", "players/topassists", "standings", "transfers", "coachs", "players/squads", "fixtures/statistics", "fixtures/events", "fixtures/lineups"]);
   const endpoint = String(req.query.endpoint || "");
   if (!allowed.has(endpoint)) return res.status(400).json({ error: "Unsupported API endpoint." });
   const params = new URLSearchParams();
