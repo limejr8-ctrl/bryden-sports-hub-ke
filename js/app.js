@@ -65,10 +65,17 @@ async function openMatch(id){
  }catch(e){box.innerHTML='<div class="error">Match detail request failed: '+esc(e.message)+'</div>';}
 }
 async function loadTable(target,league,season){
- target.innerHTML='<div class="loading">Loading '+esc(season)+' standings…</div>';
+ target.innerHTML='<div class="loading">Loading league standings…</div>';
  try{
-  const d=await football("standings",{league,season}),rows=d[0]?.league?.standings?.[0]||[];
-  target.innerHTML=rows.length?'<p class="muted">'+esc(d[0].league.name)+' · '+esc(season)+' season</p><div class="table-wrap"><table><thead><tr><th>#</th><th>CLUB</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>PTS</th></tr></thead><tbody>'+rows.map(t=>'<tr><td>'+t.rank+'</td><td><img class="club-logo" src="'+esc(t.team.logo)+'" alt="" style="width:22px;height:22px;vertical-align:middle;margin-right:8px">'+esc(t.team.name)+'</td><td>'+t.all.played+'</td><td>'+t.all.win+'</td><td>'+t.all.draw+'</td><td>'+t.all.lose+'</td><td>'+t.goalsDiff+'</td><td><b>'+t.points+'</b></td></tr>').join("")+'</tbody></table></div>':'<div class="empty">No standings returned for this league and season. The season may not have started or may not be covered by your API plan.</div>';
+  const r=await fetch("/api/standings?league="+encodeURIComponent(league)+"&season="+encodeURIComponent(season));
+  const d=await r.json();
+  if(!r.ok)throw new Error(d.error||"Standings request failed");
+  const rows=d.response?.[0]?.league?.standings?.[0]||[];
+  const actualSeason=d.response?.[0]?.league?.season||season;
+  const source=d.source||"football data";
+  const note=source==="football-data.org"?' · Data provided by football-data.org':" · Data provided by API-Football";
+  const warning=d.message?'<p class="muted">'+esc(d.message)+'</p>':"";
+  target.innerHTML=rows.length?'<p class="muted">'+esc(d.response[0].league.name)+' · '+esc(actualSeason)+' season'+esc(note)+'</p><div class="table-wrap"><table><thead><tr><th>#</th><th>CLUB</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GD</th><th>PTS</th></tr></thead><tbody>'+rows.map(t=>'<tr><td>'+t.rank+'</td><td>'+(t.team.logo?'<img class="club-logo" src="'+esc(t.team.logo)+'" alt="" style="width:22px;height:22px;vertical-align:middle;margin-right:8px">':"")+esc(t.team.name)+'</td><td>'+t.all.played+'</td><td>'+t.all.win+'</td><td>'+t.all.draw+'</td><td>'+t.all.lose+'</td><td>'+t.goalsDiff+'</td><td><b>'+t.points+'</b></td></tr>').join("")+'</tbody></table></div>':warning+'<div class="empty">No standings are available from either connected provider for this selection. The free secondary provider may only cover the current season.</div>';
  }catch(e){fail(target,e);}
 }
 async function loadClubs(target,league,season){
