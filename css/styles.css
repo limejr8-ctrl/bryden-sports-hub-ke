@@ -182,3 +182,11 @@
 .trophy-credit{position:absolute;bottom:7px;right:0;max-width:100%;padding:4px 6px;background:#080d12c9;color:#aeb9b0;font:700 7px 'DM Sans',sans-serif;letter-spacing:.25px;text-align:right;}
 .trophy-credit:hover{color:var(--home-accent);}
 @media(max-width:600px){.competition-card .trophy-art{width:39%;height:88%;right:0}.trophy-credit{font-size:6px}}
+
+/* Trophy sizing correction: keep the complete photo comfortably inside each showcase card */
+.competition-card{min-height:330px;}
+.competition-card .trophy-art{right:3%;bottom:0;width:40%;height:100%;display:flex;align-items:center;justify-content:center;opacity:1;filter:none;transform:none;}
+.competition-card .trophy-art img{display:block;width:68%;height:72%;max-width:240px;max-height:245px;object-fit:contain;object-position:center center;padding:0;filter:drop-shadow(0 12px 15px #0008);}
+.competition-card .epl-trophy img,.competition-card .laliga-trophy img{padding:0;}
+.trophy-credit{bottom:8px;right:8px;max-width:calc(100% - 16px);font-size:7px;}
+@media(max-width:600px){.competition-card{min-height:285px}.competition-card .trophy-art{width:39%;height:100%;right:1%;}.competition-card .trophy-art img{width:74%;height:70%;max-height:205px}.trophy-credit{font-size:6px;right:5px;bottom:6px}}
